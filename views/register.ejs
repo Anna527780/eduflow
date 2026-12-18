@@ -8,10 +8,47 @@
     .box { background: white; padding: 30px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); width: 420px; }
     h2 { text-align: center; margin-top: 0; }
     label { font-weight: bold; display: block; margin-top: 12px; }
+    label.required::after { content: " *"; color: #e53935; }
     input { width: 100%; padding: 10px; margin-top: 5px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; }
+    /* Убрали input.required-field, так как он больше не используется */
     input.invalid { border-color: #e53935; background: #ffebee; }
-    button { width: 100%; margin-top: 20px; padding: 12px; background: #43a047; color: white; border: none; border-radius: 5px; font-size: 16px; cursor: pointer; }
-    button:hover { background: #2e7d32; }
+    .password-wrapper { position: relative; }
+    .password-wrapper input { padding-right: 42px; }
+    .toggle-password {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      margin-top: 2px;
+      width: auto;
+      padding: 4px;
+      background: transparent;
+      border: none;
+      color: #666;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .toggle-password:hover { color: #111; background: transparent; }
+    
+    /* ИЗМЕНЕНО: Кнопка стала фиолетовой */
+    button[type="submit"] { 
+      width: 100%; 
+      margin-top: 20px; 
+      padding: 12px; 
+      background: #6a1b9a; /* Фиолетовый цвет */
+      color: white; 
+      border: none; 
+      border-radius: 5px; 
+      font-size: 16px; 
+      cursor: pointer; 
+      transition: background 0.2s ease;
+    }
+    button[type="submit"]:hover { 
+      background: #4a148c; /* Темно-фиолетовый при наведении */
+    }
+    
     .alert { padding: 10px; border-radius: 5px; margin-bottom: 15px; font-size: 14px; background: #ffcdd2; color: #b71c1c; }
     .alert ul { margin: 5px 0 0 18px; padding: 0; }
     .link { text-align: center; margin-top: 15px; font-size: 14px; }
@@ -38,8 +75,8 @@
 
     <form method="POST" action="/register" id="regForm" novalidate>
 
-      <label>Имя</label>
-      <input type="text" name="name" id="name" maxlength="50" minlength="2"
+      <label for="name" class="required">Имя</label>
+      <input type="text" name="name" id="name" maxlength="50" minlength="2" required
              pattern="[A-Za-zА-Яа-яЁё\s\-]+"
              placeholder="Ваше имя"
              value="<%= typeof formData !== 'undefined' && formData.name ? formData.name : '' %>">
@@ -47,16 +84,25 @@
       <div class="counter" id="nameCounter">0 / 50</div>
       <div class="error" id="nameError"></div>
 
-      <label>Email</label>
-      <input type="email" name="email" id="email" maxlength="254"
+      <label for="email" class="required">Email</label>
+      <input type="email" name="email" id="email" maxlength="100" required
              placeholder="user@example.com"
              value="<%= typeof formData !== 'undefined' && formData.email ? formData.email : '' %>">
-      <div class="hint">Формат: имя@домен.зона (например, user@example.com). От 6 до 254 символов.</div>
-      <div class="counter" id="emailCounter">0 / 254</div>
+      <div class="hint">Формат: имя@домен.зона (например, user@example.com). До 100 символов.</div>
+      <div class="counter" id="emailCounter">0 / 100</div>
       <div class="error" id="emailError"></div>
 
-      <label>Пароль</label>
-      <input type="password" name="password" id="password" maxlength="30" minlength="6">
+      <label for="password" class="required">Пароль</label>
+      <div class="password-wrapper">
+        <input type="password" name="password" id="password" maxlength="30" minlength="6" required
+               placeholder="Например: Pass123">
+        <button type="button" class="toggle-password" id="togglePassword" aria-label="Показать или скрыть пароль" title="Показать пароль">
+          <svg id="eyeIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+            <circle cx="12" cy="12" r="3"></circle>
+          </svg>
+        </button>
+      </div>
       <div class="hint">От 6 до 30 символов. Обязательно хотя бы одна буква и одна цифра.</div>
       <div class="counter" id="passwordCounter">0 / 30</div>
       <div class="error" id="passwordError"></div>
@@ -73,7 +119,7 @@
     function validateEmail(value) {
       if (!value.trim()) return 'Введите email';
       if (value.length < 6) return 'Email слишком короткий (минимум 6 символов)';
-      if (value.length > 254) return 'Email слишком длинный (максимум 254 символа)';
+      if (value.length > 100) return 'Email слишком длинный (максимум 100 символов)';
       const re = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,24}$/;
       if (!re.test(value)) return 'Некорректный формат email. Пример: user@example.com';
       if (value.includes('..')) return 'Email не может содержать две точки подряд';
@@ -90,7 +136,7 @@
     }
 
     function validateName(value) {
-      if (!value.trim()) return '';
+      if (!value.trim()) return 'Введите имя';
       if (value.trim().length < 2) return 'Имя должно содержать минимум 2 символа';
       if (value.length > 50) return 'Имя не должно превышать 50 символов';
       const re = /^[A-Za-zА-Яа-яЁё\s\-]+$/;
@@ -107,6 +153,17 @@
     const nameInput = document.getElementById('name');
     const emailInput = document.getElementById('email');
     const passwordInput = document.getElementById('password');
+    const togglePasswordBtn = document.getElementById('togglePassword');
+    const eyeIcon = document.getElementById('eyeIcon');
+
+    togglePasswordBtn.addEventListener('click', () => {
+      const isHidden = passwordInput.type === 'password';
+      passwordInput.type = isHidden ? 'text' : 'password';
+      togglePasswordBtn.title = isHidden ? 'Скрыть пароль' : 'Показать пароль';
+      eyeIcon.innerHTML = isHidden
+        ? '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line>'
+        : '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle>';
+    });
 
     nameInput.addEventListener('input', () => {
       updateCounter(nameInput, document.getElementById('nameCounter'));
@@ -141,6 +198,9 @@
         document.getElementById('nameError').textContent = e1;
         document.getElementById('emailError').textContent = e2;
         document.getElementById('passwordError').textContent = e3;
+        nameInput.classList.toggle('invalid', !!e1);
+        emailInput.classList.toggle('invalid', !!e2);
+        passwordInput.classList.toggle('invalid', !!e3);
       }
     });
   </script>

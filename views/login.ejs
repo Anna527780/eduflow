@@ -9,12 +9,36 @@
     h2 { text-align: center; margin-top: 0; }
     label { font-weight: bold; display: block; margin-top: 12px; }
     input { width: 100%; padding: 10px; margin-top: 5px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; }
-    button { width: 100%; margin-top: 20px; padding: 12px; background: #1a73e8; color: white; border: none; border-radius: 5px; font-size: 16px; cursor: pointer; }
-    button:hover { background: #1558b0; }
+    
+    /* ИЗМЕНЕНО: Кнопка стала фиолетовой */
+    button { 
+      width: 100%; 
+      margin-top: 20px; 
+      padding: 12px; 
+      background: #6a1b9a; 
+      color: white; 
+      border: none; 
+      border-radius: 5px; 
+      font-size: 16px; 
+      cursor: pointer; 
+      transition: background 0.2s ease;
+    }
+    button:hover { 
+      background: #4a148c; 
+    }
+    
     .alert { padding: 10px; border-radius: 5px; margin-bottom: 15px; font-size: 14px; background: #ffcdd2; color: #b71c1c; }
     .alert ul { margin: 5px 0 0 18px; padding: 0; }
     .link { text-align: center; margin-top: 15px; font-size: 14px; }
-    .link a { color: #1a73e8; text-decoration: none; }
+    
+    /* ИЗМЕНЕНО: Ссылка тоже фиолетовая для единого стиля */
+    .link a { 
+      color: #6a1b9a; 
+      text-decoration: none; 
+    }
+    .link a:hover {
+      text-decoration: underline;
+    }
   </style>
 </head>
 <body>
@@ -23,7 +47,7 @@
 
 <% if (typeof success !== 'undefined' && success === 'registered') { %>
   <div class="alert" style="background:#c8e6c9; color:#2e7d32;">
-    <strong>✅ Регистрация прошла успешно!</strong><br>
+    <strong>Регистрация прошла успешно!</strong><br>
     Теперь войдите, используя свой email и пароль.
   </div>
 <% } %>

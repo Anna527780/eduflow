@@ -337,6 +337,14 @@ function validateNumber(value, options = {}) {
     return { isValid: false, error: `${fieldName} обязательно для заполнения` };
   }
 
+  // Проверка длины строки (чтобы нельзя было ввести больше 3 символов)
+  if (String(value).length > 3) {
+    return {
+      isValid: false,
+      error: `${fieldName} не может содержать больше 3 символов`,
+    };
+  }
+
   const num = Number(value);
 
   if (isNaN(num)) {
@@ -381,7 +389,7 @@ function validateRegistration(data) {
     fieldName: "Имя",
     minLength: 2,
     maxLength: 50,
-    required: false,
+    required: true,
     pattern: /^[A-Za-zА-Яа-яЁё\s\-]+$/,
     patternError: "Имя может содержать только буквы, пробелы и дефисы",
   });
@@ -406,7 +414,7 @@ function validateRegistration(data) {
     isValid: errors.length === 0,
     errors,
     data: {
-      name: nameResult.isValid ? nameResult.value || "Студент" : "",
+      name: nameResult.isValid ? nameResult.value : "",
       email: emailResult.isValid ? emailResult.value : "",
       password: passwordResult.isValid ? passwordResult.value : "",
     },
@@ -437,10 +445,11 @@ function validateLogin(data) {
 function validateCourse(data) {
   const errors = [];
 
+  // Название курса: максимум 90 символов
   const titleResult = validateString(data.title, {
     fieldName: "Название курса",
     minLength: 3,
-    maxLength: 150,
+    maxLength: 90,
     pattern: /^[A-Za-zА-Яа-яЁё0-9\s\-.,:;!?()]+$/,
     patternError:
       "Название содержит недопустимые символы. Разрешены буквы, цифры, пробелы, знаки .,:;!?()-",
@@ -477,6 +486,7 @@ function validateCourse(data) {
   }
   if (!categoryResult.isValid) errors.push(categoryResult.error);
 
+  // Длительность: не больше 3 символов (проверка в validateNumber)
   const durationResult = validateNumber(data.durationHours, {
     fieldName: "Длительность",
     min: 1,
@@ -528,8 +538,6 @@ function hasRequiredCourseFields(data = {}) {
     return val !== undefined && val !== null && String(val).trim() !== "";
   });
 }
-
-
 
 module.exports = {
   COMMON_PASSWORDS,

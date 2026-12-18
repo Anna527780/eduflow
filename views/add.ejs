@@ -1,5 +1,20 @@
 <%- include('partials/header') %>
 
+<style>
+  /* Звездочки для обязательных полей */
+  label.required::after {
+    content: " *";
+    color: #e53935;
+  }
+  
+  /* Стиль для красной рамки невалидных полей */
+  input.invalid, select.invalid, textarea.invalid {
+    border-color: #e53935;
+    background: #ffebee;
+    outline: none;
+  }
+</style>
+
 <h2>Добавить новый курс</h2>
 
 <% if (typeof errors !== 'undefined' && errors && errors.length > 0) { %>
@@ -15,15 +30,14 @@
 
 <form method="POST" action="/add" class="card" id="addForm" novalidate>
 
-  <label>Название курса</label>
-  <input type="text" name="title" id="title" required minlength="3" maxlength="150"
+  <label for="title" class="required">Название курса</label>
+  <input type="text" name="title" id="title" required minlength="3" maxlength="90"
          placeholder="Например: Основы Python"
          value="<%= typeof formData !== 'undefined' && formData.title ? formData.title : '' %>">
-  <div style="font-size:12px; color:#777; margin-top:4px;">От 3 до 150 символов. Разрешены буквы, цифры, пробелы и знаки .,:;!?()-</div>
-  <div style="font-size:11px; color:#999; text-align:right; margin-top:2px;" id="titleCounter">0 / 150</div>
-  <div style="font-size:12px; color:#c62828; margin-top:2px; min-height:14px;" id="titleError"></div>
+  <div style="font-size:12px; color:#777; margin-top:4px;">От 3 до 90 символов. Разрешены буквы, цифры, пробелы и знаки .,:;!?()-</div>
+  <div style="font-size:11px; color:#999; text-align:right; margin-top:2px;" id="titleCounter">0 / 90</div>
 
-  <label>Категория</label>
+  <label for="category" class="required">Категория</label>
   <select name="category" id="category" required>
     <option value="">— выберите категорию —</option>
     <%
@@ -46,16 +60,16 @@
     <% }); %>
   </select>
   <div style="font-size:12px; color:#777; margin-top:4px;">Выберите одну из предложенных категорий</div>
-  <div style="font-size:12px; color:#c62828; margin-top:2px; min-height:14px;" id="categoryError"></div>
 
-  <label>Длительность (в часах)</label>
+  <label for="durationHours" class="required">Длительность (в часах)</label>
+  <!-- maxlength не работает для type="number", поэтому ограничение делает JS -->
   <input type="number" name="durationHours" id="durationHours" min="1" max="500" required
          placeholder="Например: 20"
          value="<%= typeof formData !== 'undefined' && formData.durationHours ? formData.durationHours : '' %>">
+  <!-- Убрали текст про "не более 3 цифр" -->
   <div style="font-size:12px; color:#777; margin-top:4px;">Целое число от 1 до 500</div>
-  <div style="font-size:12px; color:#c62828; margin-top:2px; min-height:14px;" id="durationError"></div>
 
-  <label>Уровень</label>
+  <label for="level">Уровень</label>
   <select name="level" id="level">
     <% const levels = ['Начальный', 'Средний', 'Продвинутый'];
        const selectedLvl = (typeof formData !== 'undefined' && formData.level) ? formData.level : 'Начальный';
@@ -65,13 +79,12 @@
     <% }); %>
   </select>
 
-  <label>Описание</label>
+  <label for="description">Описание</label>
   <textarea name="description" id="description" rows="4" maxlength="1000"
     placeholder="Краткое описание курса"
     ><%= typeof formData !== 'undefined' && formData.description ? formData.description : '' %></textarea>
   <div style="font-size:12px; color:#777; margin-top:4px;">От 5 до 1000 символов (необязательно)</div>
   <div style="font-size:11px; color:#999; text-align:right; margin-top:2px;" id="descCounter">0 / 1000</div>
-  <div style="font-size:12px; color:#c62828; margin-top:2px; min-height:14px;" id="descError"></div>
 
   <button class="btn" type="submit">Сохранить курс</button>
 </form>
@@ -82,6 +95,10 @@
   const durationInput = document.getElementById('durationHours');
   const descInput = document.getElementById('description');
 
+  // Флаг, чтобы поля не краснели сразу при загрузке страницы
+  let formSubmitted = false;
+
+  // Обновление счетчиков символов
   function updateCounter(inputEl, counterId) {
     const el = document.getElementById(counterId);
     const max = inputEl.maxLength > 0 ? inputEl.maxLength : 1000;
@@ -89,67 +106,78 @@
     el.style.color = inputEl.value.length >= max ? '#c62828' : '#999';
   }
 
-  function validateTitle(v) {
-    if (!v.trim()) return 'Введите название курса';
-    if (v.trim().length < 3) return 'Название должно содержать минимум 3 символа';
-    if (v.length > 150) return 'Название не должно превышать 150 символов';
+  // Функции валидации (возвращают true, если поле валидно)
+  function isValidTitle(v) {
+    if (!v.trim() || v.trim().length < 3 || v.length > 90) return false;
     const re = /^[A-Za-zА-Яа-яЁё0-9\s\-.,:;!?()]+$/;
-    if (!re.test(v)) return 'Название содержит недопустимые символы';
-    return '';
+    return re.test(v);
   }
 
-  function validateCategory(v) {
-    if (!v) return 'Выберите категорию из списка';
-    return '';
+  function isValidCategory(v) {
+    return v !== '';
   }
 
-  function validateDuration(v) {
-    if (!v) return 'Введите длительность';
+  function isValidDuration(v) {
+    if (!v) return false;
+    if (v.length > 3) return false; // Проверка на 3 символа
     const n = Number(v);
-    if (isNaN(n)) return 'Длительность должна быть числом';
-    if (!Number.isInteger(n)) return 'Длительность должна быть целым числом';
-    if (n < 1) return 'Длительность не может быть меньше 1';
-    if (n > 500) return 'Длительность не может быть больше 500';
-    return '';
+    return !isNaN(n) && Number.isInteger(n) && n >= 1 && n <= 500;
   }
 
-  function validateDesc(v) {
-    if (!v.trim()) return '';
-    if (v.trim().length < 5) return 'Описание должно содержать минимум 5 символов';
-    if (v.length > 1000) return 'Описание не должно превышать 1000 символов';
-    return '';
+  function isValidDesc(v) {
+    if (!v.trim()) return true; // Необязательное поле
+    return v.trim().length >= 5 && v.length <= 1000;
   }
 
+  // Функция для применения/снятия класса invalid
+  function toggleInvalid(inputEl, isValid) {
+    if (formSubmitted || inputEl.value.length > 0) {
+      inputEl.classList.toggle('invalid', !isValid);
+    }
+  }
+
+  // Слушатели событий при вводе
   titleInput.addEventListener('input', () => {
     updateCounter(titleInput, 'titleCounter');
-    document.getElementById('titleError').textContent = validateTitle(titleInput.value);
-  });
-  categoryInput.addEventListener('change', () => {
-    document.getElementById('categoryError').textContent = validateCategory(categoryInput.value);
-  });
-  durationInput.addEventListener('input', () => {
-    document.getElementById('durationError').textContent = validateDuration(durationInput.value);
-  });
-  descInput.addEventListener('input', () => {
-    updateCounter(descInput, 'descCounter');
-    document.getElementById('descError').textContent = validateDesc(descInput.value);
+    toggleInvalid(titleInput, isValidTitle(titleInput.value));
   });
 
+  categoryInput.addEventListener('change', () => {
+    toggleInvalid(categoryInput, isValidCategory(categoryInput.value));
+  });
+
+  durationInput.addEventListener('input', () => {
+    // Жесткое ограничение на 3 символа для поля type="number"
+    if (durationInput.value.length > 3) {
+      durationInput.value = durationInput.value.slice(0, 3);
+    }
+    toggleInvalid(durationInput, isValidDuration(durationInput.value));
+  });
+
+  descInput.addEventListener('input', () => {
+    updateCounter(descInput, 'descCounter');
+    toggleInvalid(descInput, isValidDesc(descInput.value));
+  });
+
+  // Инициализация счетчиков при загрузке
   [ [titleInput, 'titleCounter'], [descInput, 'descCounter'] ]
     .forEach(([inp, id]) => updateCounter(inp, id));
 
+  // Обработка отправки формы
   document.getElementById('addForm').addEventListener('submit', (e) => {
-    const e1 = validateTitle(titleInput.value);
-    const e2 = validateCategory(categoryInput.value);
-    const e3 = validateDuration(durationInput.value);
-    const e4 = validateDesc(descInput.value);
+    formSubmitted = true;
 
-    document.getElementById('titleError').textContent = e1;
-    document.getElementById('categoryError').textContent = e2;
-    document.getElementById('durationError').textContent = e3;
-    document.getElementById('descError').textContent = e4;
+    const validTitle = isValidTitle(titleInput.value);
+    const validCategory = isValidCategory(categoryInput.value);
+    const validDuration = isValidDuration(durationInput.value);
+    const validDesc = isValidDesc(descInput.value);
 
-    if (e1 || e2 || e3 || e4) {
+    titleInput.classList.toggle('invalid', !validTitle);
+    categoryInput.classList.toggle('invalid', !validCategory);
+    durationInput.classList.toggle('invalid', !validDuration);
+    descInput.classList.toggle('invalid', !validDesc);
+
+    if (!validTitle || !validCategory || !validDuration || !validDesc) {
       e.preventDefault();
     }
   });
